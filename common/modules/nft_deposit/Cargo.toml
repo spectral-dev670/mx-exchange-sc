@@ -16,6 +16,9 @@ path = "../../common_structs"
 [dependencies.token_send]
 path = "../token_send"
 
+[dependencies.token_supply]
+path = "../token_supply"
+
 [dependencies.elrond-wasm]
 version = "0.17"
 
