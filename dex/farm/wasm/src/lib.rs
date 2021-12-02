@@ -15,7 +15,6 @@ elrond_wasm_node::wasm_endpoints! {
         compoundRewards
         end_produce_rewards
         enterFarm
-        enterFarmAndLockRewards
         exitFarm
         getCurrentBlockFee
         getDivisionSafetyConstant
@@ -26,7 +25,6 @@ elrond_wasm_node::wasm_endpoints! {
         getLastErrorMessage
         getLastRewardBlockNonce
         getLockedAssetFactoryManagedAddress
-        getLockedRewardAprMuliplier
         getMinimumFarmingEpoch
         getOwner
         getPairContractManagedAddress
@@ -45,7 +43,6 @@ elrond_wasm_node::wasm_endpoints! {
         resume
         setLocalRolesFarmToken
         setPerBlockRewardAmount
-        set_locked_rewards_apr_multiplier
         set_minimum_farming_epochs
         set_penalty_percent
         set_transfer_exec_gas_limit

@@ -83,8 +83,6 @@ pub trait FarmTokenMergeModule:
             reward_per_share: self.aggregated_reward_per_share(&tokens),
             entering_epoch: self.blockchain().get_block_epoch(),
             original_entering_epoch: self.aggregated_original_entering_epoch(&tokens),
-            apr_multiplier: self.aggregated_apr_multiplier(&tokens)?,
-            with_locked_rewards: self.aggregated_with_lock_rewards(&tokens)?,
             initial_farming_amount: self.aggregated_initial_farming_amount(&tokens)?,
             compounded_reward: self.aggregated_compounded_reward(&tokens),
             current_farm_amount: self.aggregated_current_farm_amount(&tokens),
@@ -102,29 +100,6 @@ pub trait FarmTokenMergeModule:
             })
         });
         self.weighted_average_ceil(dataset)
-    }
-
-    fn aggregated_apr_multiplier(&self, tokens: &ManagedVec<FarmToken<Self::Api>>) -> SCResult<u8> {
-        let first_elem_value = tokens.get(1).unwrap().attributes.apr_multiplier;
-        let mut same_value = true;
-        tokens
-            .iter()
-            .for_each(|x| same_value &= first_elem_value == x.attributes.apr_multiplier);
-        require!(same_value, "Cannot compute apr multiplier aggregate");
-        Ok(first_elem_value)
-    }
-
-    fn aggregated_with_lock_rewards(
-        &self,
-        tokens: &ManagedVec<FarmToken<Self::Api>>,
-    ) -> SCResult<bool> {
-        let first_elem_value = tokens.get(1).unwrap().attributes.with_locked_rewards;
-        let mut same_value = true;
-        tokens
-            .iter()
-            .for_each(|x| same_value &= first_elem_value == x.attributes.with_locked_rewards);
-        require!(same_value, "Cannot compute with locked rewards aggregate");
-        Ok(first_elem_value)
     }
 
     fn aggregated_initial_farming_amount(

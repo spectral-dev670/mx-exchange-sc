@@ -107,7 +107,6 @@ pub trait EventsModule {
         self.enter_farm_event(
             caller,
             farm_token_id,
-            farm_attributes.with_locked_rewards,
             epoch,
             &EnterFarmEvent {
                 caller: caller.clone(),
@@ -149,7 +148,6 @@ pub trait EventsModule {
         self.exit_farm_event(
             caller,
             farm_token_id,
-            farm_attributes.with_locked_rewards,
             epoch,
             &ExitFarmEvent {
                 caller: caller.clone(),
@@ -194,7 +192,6 @@ pub trait EventsModule {
         self.claim_rewards_event(
             caller,
             old_farm_token_id,
-            old_farm_attributes.with_locked_rewards,
             epoch,
             &ClaimRewardsEvent {
                 caller: caller.clone(),
@@ -241,7 +238,6 @@ pub trait EventsModule {
         self.compound_rewards_event(
             caller,
             old_farm_token_id,
-            old_farm_attributes.with_locked_rewards,
             epoch,
             &CompoundRewardsEvent {
                 caller: caller.clone(),
@@ -271,7 +267,6 @@ pub trait EventsModule {
         self,
         #[indexed] caller: &ManagedAddress,
         #[indexed] farming_token: &TokenIdentifier,
-        #[indexed] with_locked_rewards: bool,
         #[indexed] epoch: u64,
         enter_farm_event: &EnterFarmEvent<Self::Api>,
     );
@@ -281,7 +276,6 @@ pub trait EventsModule {
         self,
         #[indexed] caller: &ManagedAddress,
         #[indexed] farm_token: &TokenIdentifier,
-        #[indexed] with_locked_rewards: bool,
         #[indexed] epoch: u64,
         exit_farm_event: &ExitFarmEvent<Self::Api>,
     );
@@ -291,7 +285,6 @@ pub trait EventsModule {
         self,
         #[indexed] caller: &ManagedAddress,
         #[indexed] farm_token: &TokenIdentifier,
-        #[indexed] with_locked_rewards: bool,
         #[indexed] epoch: u64,
         claim_rewards_event: &ClaimRewardsEvent<Self::Api>,
     );
@@ -301,7 +294,6 @@ pub trait EventsModule {
         self,
         #[indexed] caller: &ManagedAddress,
         #[indexed] farm_token: &TokenIdentifier,
-        #[indexed] with_locked_rewards: bool,
         #[indexed] epoch: u64,
         compound_rewards_event: &CompoundRewardsEvent<Self::Api>,
     );

@@ -44,14 +44,6 @@ pub trait ConfigModule: token_send::TokenSendModule {
     }
 
     #[endpoint]
-    fn set_locked_rewards_apr_multiplier(&self, muliplier: u8) -> SCResult<()> {
-        self.require_permissions()?;
-        require!(muliplier > 0, "Multiplier cannot be zero");
-        self.locked_rewards_apr_multiplier().set(&muliplier);
-        Ok(())
-    }
-
-    #[endpoint]
     fn set_minimum_farming_epochs(&self, epochs: u8) -> SCResult<()> {
         self.require_permissions()?;
         self.minimum_farming_epochs().set(&epochs);
@@ -79,7 +71,6 @@ pub trait ConfigModule: token_send::TokenSendModule {
         Ok(())
     }
 
-    //TODO: Make migration
     #[view(getFarmTokenSupply)]
     fn get_farm_token_supply(&self) -> BigUint {
         self.farm_token_supply().get()
@@ -119,10 +110,6 @@ pub trait ConfigModule: token_send::TokenSendModule {
     #[view(getPenaltyPercent)]
     #[storage_mapper("penalty_percent")]
     fn penalty_percent(&self) -> SingleValueMapper<u64>;
-
-    #[view(getLockedRewardAprMuliplier)]
-    #[storage_mapper("locked_rewards_apr_multiplier")]
-    fn locked_rewards_apr_multiplier(&self) -> SingleValueMapper<u8>;
 
     #[view(getMinimumFarmingEpoch)]
     #[storage_mapper("minimum_farming_epochs")]

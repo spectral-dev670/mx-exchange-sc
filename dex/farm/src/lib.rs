@@ -16,8 +16,8 @@ elrond_wasm::imports!();
 elrond_wasm::derive_imports!();
 
 use crate::config::{
-    DEFAULT_LOCKED_REWARDS_LIQUIDITY_MUTIPLIER, DEFAULT_MINUMUM_FARMING_EPOCHS,
-    DEFAULT_PENALTY_PERCENT, DEFAULT_TRANSFER_EXEC_GAS_LIMIT, MAX_PENALTY_PERCENT,
+    DEFAULT_MINUMUM_FARMING_EPOCHS, DEFAULT_PENALTY_PERCENT, DEFAULT_TRANSFER_EXEC_GAS_LIMIT,
+    MAX_PENALTY_PERCENT,
 };
 
 type EnterFarmResultType<BigUint> = EsdtTokenPayment<BigUint>;
@@ -78,8 +78,6 @@ pub trait Farm:
         self.state().set_if_empty(&State::Active);
         self.penalty_percent()
             .set_if_empty(&DEFAULT_PENALTY_PERCENT);
-        self.locked_rewards_apr_multiplier()
-            .set_if_empty(&DEFAULT_LOCKED_REWARDS_LIQUIDITY_MUTIPLIER);
         self.minimum_farming_epochs()
             .set_if_empty(&DEFAULT_MINUMUM_FARMING_EPOCHS);
         self.transfer_exec_gas_limit()
@@ -103,23 +101,6 @@ pub trait Farm:
         &self,
         #[var_args] opt_accept_funds_func: OptionalArg<ManagedBuffer>,
     ) -> SCResult<EnterFarmResultType<Self::Api>> {
-        self.enter_farm_common(false, opt_accept_funds_func)
-    }
-
-    #[payable("*")]
-    #[endpoint(enterFarmAndLockRewards)]
-    fn enter_farm_and_lock_rewards(
-        &self,
-        #[var_args] opt_accept_funds_func: OptionalArg<ManagedBuffer>,
-    ) -> SCResult<EnterFarmResultType<Self::Api>> {
-        self.enter_farm_common(true, opt_accept_funds_func)
-    }
-
-    fn enter_farm_common(
-        &self,
-        with_locked_rewards: bool,
-        opt_accept_funds_func: OptionalArg<ManagedBuffer>,
-    ) -> SCResult<EnterFarmResultType<Self::Api>> {
         require!(self.is_active(), "Not active");
         require!(!self.farm_token_id().is_empty(), "No farm token");
 
@@ -135,9 +116,7 @@ pub trait Farm:
         require!(enter_amount > 0, "Cannot farm with amount of 0");
         self.increase_farming_token_reserve(&enter_amount);
 
-        let (farm_contribution, apr_multiplier) =
-            self.get_farm_contribution(&enter_amount, with_locked_rewards);
-
+        let farm_contribution = &enter_amount;
         let reward_token_id = self.reward_token_id().get();
         self.generate_aggregated_rewards(&reward_token_id);
 
@@ -146,8 +125,6 @@ pub trait Farm:
             reward_per_share: self.reward_per_share().get(),
             entering_epoch: epoch,
             original_entering_epoch: epoch,
-            apr_multiplier,
-            with_locked_rewards,
             initial_farming_amount: enter_amount.clone(),
             compounded_reward: BigUint::zero(),
             current_farm_amount: farm_contribution.clone(),
@@ -184,15 +161,6 @@ pub trait Farm:
             created_with_merge,
         );
         Ok(new_farm_token.token_amount)
-    }
-
-    fn get_farm_contribution(&self, amount: &BigUint, with_locked_rewards: bool) -> (BigUint, u8) {
-        if with_locked_rewards {
-            let multiplier = self.locked_rewards_apr_multiplier().get();
-            (amount * (multiplier as u64), multiplier)
-        } else {
-            (amount.clone(), 1u8)
-        }
     }
 
     #[payable("*")]
@@ -252,14 +220,11 @@ pub trait Farm:
             &opt_accept_funds_func,
         )?;
 
-        let mut reward_nonce = 0u64;
+        let reward_nonce = 0u64;
         self.send_rewards(
             &mut reward_token_id,
-            &mut reward_nonce,
             &mut reward,
             &caller,
-            farm_attributes.with_locked_rewards,
-            farm_attributes.original_entering_epoch,
             &opt_accept_funds_func,
         )?;
 
@@ -333,8 +298,6 @@ pub trait Farm:
             reward_per_share: self.reward_per_share().get(),
             entering_epoch: farm_attributes.entering_epoch,
             original_entering_epoch: farm_attributes.original_entering_epoch,
-            apr_multiplier: farm_attributes.apr_multiplier,
-            with_locked_rewards: farm_attributes.with_locked_rewards,
             initial_farming_amount: new_initial_farming_amount,
             compounded_reward: new_compound_reward_amount,
             current_farm_amount: amount.clone(),
@@ -357,15 +320,11 @@ pub trait Farm:
             &opt_accept_funds_func,
         )?;
 
-        // Send rewards
-        let mut reward_nonce = 0u64;
+        let reward_nonce = 0u64;
         self.send_rewards(
             &mut reward_token_id,
-            &mut reward_nonce,
             &mut reward,
             &caller,
-            farm_attributes.with_locked_rewards,
-            farm_attributes.original_entering_epoch,
             &opt_accept_funds_func,
         )?;
 
@@ -433,9 +392,7 @@ pub trait Farm:
             self.decrease_reward_reserve(&reward)?;
         }
 
-        let new_farm_contribution =
-            &payment_amount + &(&reward * (farm_attributes.apr_multiplier as u64));
-
+        let new_farm_contribution = &payment_amount + &reward;
         let new_initial_farming_amount = self.rule_of_three_non_zero_result(
             &payment_amount,
             &farm_attributes.current_farm_amount,
@@ -457,8 +414,6 @@ pub trait Farm:
             reward_per_share: current_rps,
             entering_epoch: self.blockchain().get_block_epoch(),
             original_entering_epoch: compound_original_entering_epoch,
-            apr_multiplier: farm_attributes.apr_multiplier,
-            with_locked_rewards: farm_attributes.with_locked_rewards,
             initial_farming_amount: new_initial_farming_amount,
             compounded_reward: new_compound_reward_amount,
             current_farm_amount: new_farm_contribution.clone(),
@@ -606,39 +561,18 @@ pub trait Farm:
     fn send_rewards(
         &self,
         reward_token_id: &mut TokenIdentifier,
-        reward_nonce: &mut Nonce,
         reward_amount: &mut BigUint,
         destination: &ManagedAddress,
-        with_locked_rewards: bool,
-        entering_epoch: Epoch,
         opt_accept_funds_func: &OptionalArg<ManagedBuffer>,
     ) -> SCResult<()> {
         if reward_amount > &mut 0 {
-            if with_locked_rewards {
-                self.send()
-                    .esdt_local_burn(reward_token_id, 0, reward_amount);
-                let locked_asset_factory_address = self.locked_asset_factory_address().get();
-                let result = self
-                    .locked_asset_factory(locked_asset_factory_address)
-                    .create_and_forward(
-                        reward_amount.clone(),
-                        destination.clone(),
-                        entering_epoch,
-                        opt_accept_funds_func.clone(),
-                    )
-                    .execute_on_dest_context_custom_range(|_, after| (after - 1, after));
-                *reward_token_id = result.token_identifier;
-                *reward_nonce = result.token_nonce;
-                *reward_amount = result.amount;
-            } else {
-                self.transfer_execute_custom(
-                    destination,
-                    reward_token_id,
-                    0,
-                    reward_amount,
-                    opt_accept_funds_func,
-                )?;
-            }
+            self.transfer_execute_custom(
+                destination,
+                reward_token_id,
+                0,
+                reward_amount,
+                opt_accept_funds_func,
+            )?;
         }
         Ok(())
     }
