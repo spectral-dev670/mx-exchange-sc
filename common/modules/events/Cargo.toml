@@ -10,8 +10,5 @@ path = "src/events.rs"
 [dependencies.common_structs]
 path = "../../common_structs"
 
-[dependencies.token_send]
-path = "../token_send"
-
 [dependencies.elrond-wasm]
 version = "0.24.0"
