@@ -24,8 +24,6 @@ const DIVISION_SAFETY_CONSTANT: u64 = 1_000_000_000_000;
 const MIN_FARMING_EPOCHS: u8 = 2;
 const PENALTY_PERCENT: u64 = 10;
 
-const USER_TOTAL_LP_TOKENS: u64 = 5_000_000_000;
-
 #[allow(dead_code)] // owner_address is unused, at least for now
 struct FarmSetup<FarmObjBuilder>
 where
@@ -106,13 +104,6 @@ where
         farm_wrapper.address_ref(),
         MEX_TOKEN_ID,
         &reward_token_roles[..],
-    );
-
-    let user_addr = blockchain_wrapper.create_user_account(&rust_biguint!(100_000_000));
-    blockchain_wrapper.set_esdt_balance(
-        &user_addr,
-        LP_TOKEN_ID,
-        &rust_biguint!(USER_TOTAL_LP_TOKENS),
     );
 
     FarmSetup {
