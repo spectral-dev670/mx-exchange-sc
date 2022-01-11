@@ -1,13 +1,20 @@
 elrond_wasm::imports!();
 elrond_wasm::derive_imports!();
 
+use common_structs::FarmTokenAttributes;
+use farm_token::FarmToken;
+
 use super::base::*;
 use crate::State;
 
 pub struct EnterFarmContext<M: ManagedTypeApi> {
     caller: ManagedAddress<M>,
     tx_input: EnterFarmTxInput<M>,
+    block_nonce: u64,
+    block_epoch: u64,
     storage_cache: StorageCache<M>,
+    output_attributes: Option<FarmTokenAttributes<M>>,
+    output_created_with_merge: bool,
     output_payments: ManagedVec<M, EsdtTokenPayment<M>>,
 }
 
@@ -56,7 +63,11 @@ impl<M: ManagedTypeApi> EnterFarmContext<M> {
         EnterFarmContext {
             caller,
             tx_input,
+            block_nonce: 0,
+            block_epoch: 0,
             storage_cache: StorageCache::default(),
+            output_attributes: None,
+            output_created_with_merge: true,
             output_payments: ManagedVec::new(),
         }
     }
@@ -127,17 +138,113 @@ impl<M: ManagedTypeApi> Context<M> for EnterFarmContext<M> {
     fn get_reward_token_id(&self) -> &TokenIdentifier<M> {
         &self.storage_cache.reward_token_id
     }
+
+    #[inline]
+    fn set_block_nonce(&mut self, nonce: u64) {
+        self.block_nonce = nonce;
+    }
+
+    #[inline]
+    fn get_block_nonce(&self) -> u64 {
+        self.block_nonce
+    }
+
+    #[inline]
+    fn set_block_epoch(&mut self, epoch: u64) {
+        self.block_epoch = epoch;
+    }
+
+    #[inline]
+    fn get_block_epoch(&self) -> u64 {
+        self.block_epoch
+    }
+
+    #[inline]
+    fn set_reward_per_share(&mut self, rps: BigUint<M>) {
+        self.storage_cache.reward_per_share = rps;
+    }
+
+    #[inline]
+    fn get_reward_per_share(&self) -> &BigUint<M> {
+        &self.storage_cache.reward_per_share
+    }
+
+    #[inline]
+    fn set_farm_token_supply(&mut self, supply: BigUint<M>) {
+        self.storage_cache.farm_token_supply = supply;
+    }
+
+    #[inline]
+    fn get_farm_token_supply(&self) -> &BigUint<M> {
+        &self.storage_cache.farm_token_supply
+    }
+
+    #[inline]
+    fn set_division_safety_constant(&mut self, dsc: BigUint<M>) {
+        self.storage_cache.division_safety_constant = dsc;
+    }
+
+    #[inline]
+    fn get_division_safety_constant(&self) -> &BigUint<M> {
+        &self.storage_cache.division_safety_constant
+    }
+
+    #[inline]
+    fn set_reward_reserve(&mut self, rr: BigUint<M>) {
+        self.storage_cache.reward_reserve = rr;
+    }
+
+    #[inline]
+    fn get_reward_reserve(&self) -> &BigUint<M> {
+        &self.storage_cache.reward_reserve
+    }
+
+    #[inline]
+    fn increase_reward_reserve(&mut self, amount: &BigUint<M>) {
+        self.storage_cache.reward_reserve += amount;
+    }
+
+    #[inline]
+    fn decrease_reward_reserve(&mut self, amount: &BigUint<M>) {
+        self.storage_cache.reward_reserve -= amount;
+    }
+
+    #[inline]
+    fn update_reward_per_share(&mut self, reward_added: &BigUint<M>) {
+        if self.storage_cache.farm_token_supply != 0u64 {
+            self.storage_cache.reward_per_share += reward_added
+                * &self.storage_cache.division_safety_constant
+                / &self.storage_cache.farm_token_supply;
+        }
+    }
+
+    #[inline]
+    fn get_storage_cache(&self) -> &StorageCache<M> {
+        &self.storage_cache
+    }
 }
 
 impl<M: ManagedTypeApi> TxInputArgs<M> for EnterFarmArgs<M> {
+    #[inline]
     fn are_valid(&self) -> bool {
         true
     }
 }
 
 impl<M: ManagedTypeApi> TxInputPayments<M> for EnterFarmPayments<M> {
+    #[inline]
     fn are_valid(&self) -> bool {
         true
+    }
+
+    #[inline]
+    fn get_first(&self) -> &EsdtTokenPayment<M> {
+        &self.first_payment
+    }
+
+    #[inline]
+    fn get_additional(&self) -> Option<&ManagedVec<M, EsdtTokenPayment<M>>> {
+        Some(&self.additional_payments)
     }
 }
 
@@ -154,6 +261,7 @@ impl<M: ManagedTypeApi> TxInput<M> for EnterFarmTxInput<M> {
         &self.payments
     }
 
+    #[inline]
     fn is_valid(&self) -> bool {
         true
     }
@@ -183,5 +291,22 @@ impl<M: ManagedTypeApi> EnterFarmContext<M> {
         }
 
         true
+    }
+
+    #[inline]
+    pub fn was_output_created_with_merge(&self) -> bool {
+        self.output_created_with_merge
+    }
+
+    #[inline]
+    pub fn get_output_attributes(&self) -> &FarmTokenAttributes<M> {
+        self.output_attributes.as_ref().unwrap()
+    }
+
+    #[inline]
+    pub fn set_output_position(&mut self, position: FarmToken<M>, created_with_merge: bool) {
+        self.output_payments.push(position.token_amount);
+        self.output_created_with_merge = true;
+        self.output_attributes = Some(position.attributes);
     }
 }
