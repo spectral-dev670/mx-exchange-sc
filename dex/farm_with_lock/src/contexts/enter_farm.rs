@@ -222,6 +222,22 @@ impl<M: ManagedTypeApi> Context<M> for EnterFarmContext<M> {
     fn get_storage_cache(&self) -> &StorageCache<M> {
         &self.storage_cache
     }
+
+    #[inline]
+    fn set_input_attributes(&mut self, _attr: FarmTokenAttributes<M>) {}
+
+    #[inline]
+    fn get_input_attributes(&self) -> Option<&FarmTokenAttributes<M>> {
+        None
+    }
+
+    #[inline]
+    fn set_position_reward(&mut self, _amount: BigUint<M>) {}
+
+    #[inline]
+    fn get_position_reward(&self) -> &BigUint<M> {
+        &BigUint::zero()
+    }
 }
 
 impl<M: ManagedTypeApi> TxInputArgs<M> for EnterFarmArgs<M> {
