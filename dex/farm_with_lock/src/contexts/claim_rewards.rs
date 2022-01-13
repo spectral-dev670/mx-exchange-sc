@@ -14,6 +14,8 @@ pub struct ClaimRewardsContext<M: ManagedTypeApi> {
     block_epoch: u64,
     position_reward: BigUint<M>,
     storage_cache: StorageCache<M>,
+    initial_farming_amount: BigUint<M>,
+    final_reward: Option<EsdtTokenPayment<M>>,
     output_attributes: Option<FarmTokenAttributes<M>>,
     output_created_with_merge: bool,
     output_payments: ManagedVec<M, EsdtTokenPayment<M>>,
@@ -73,6 +75,8 @@ impl<M: ManagedTypeApi> ClaimRewardsContext<M> {
             block_epoch: 0,
             position_reward: BigUint::zero(),
             storage_cache: StorageCache::default(),
+            initial_farming_amount: BigUint::zero(),
+            final_reward: None,
             output_attributes: None,
             output_created_with_merge: true,
             output_payments: ManagedVec::new(),
@@ -244,8 +248,45 @@ impl<M: ManagedTypeApi> Context<M> for ClaimRewardsContext<M> {
     }
 
     #[inline]
-    fn get_position_reward(&self) -> &BigUint<M> {
-        &self.position_reward
+    fn get_position_reward(&self) -> Option<&BigUint<M>> {
+        Some(&self.position_reward)
+    }
+
+    #[inline]
+    fn set_initial_farming_amount(&mut self, amount: BigUint<M>) {
+        self.initial_farming_amount = amount;
+    }
+
+    #[inline]
+    fn get_initial_farming_amount(&self) -> Option<&BigUint<M>> {
+        Some(&self.initial_farming_amount)
+    }
+
+    #[inline]
+    fn set_final_reward(&mut self, payment: EsdtTokenPayment<M>) {
+        self.final_reward = Some(payment);
+    }
+
+    #[inline]
+    fn get_final_reward(&self) -> Option<&EsdtTokenPayment<M>> {
+        self.final_reward.as_ref()
+    }
+
+    #[inline]
+    fn was_output_created_with_merge(&self) -> bool {
+        self.output_created_with_merge
+    }
+
+    #[inline]
+    fn get_output_attributes(&self) -> Option<&FarmTokenAttributes<M>> {
+        self.output_attributes.as_ref()
+    }
+
+    #[inline]
+    fn set_output_position(&mut self, position: FarmToken<M>, created_with_merge: bool) {
+        self.output_payments.push(position.token_amount);
+        self.output_created_with_merge = true;
+        self.output_attributes = Some(position.attributes);
     }
 }
 
