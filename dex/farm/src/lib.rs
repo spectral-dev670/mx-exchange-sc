@@ -6,18 +6,16 @@ elrond_wasm::imports!();
 elrond_wasm::derive_imports!();
 
 pub mod custom_rewards;
-pub mod farm_token_merge;
 
 use common_errors::*;
 
-use common_structs::{Epoch, FarmTokenAttributes};
+use common_structs::{Epoch, FarmToken, FarmTokenAttributes};
 use contexts::{
     claim_rewards_context::{ClaimRewardsContext, CompoundRewardsContext},
     enter_farm_context::EnterFarmContext,
     exit_farm_context::ExitFarmContext,
     storage_cache::StorageCache,
 };
-use farm_token::FarmToken;
 
 use config::{
     DEFAULT_BURN_GAS_LIMIT, DEFAULT_MINUMUM_FARMING_EPOCHS, DEFAULT_PENALTY_PERCENT, MAX_PERCENT,
@@ -37,13 +35,12 @@ pub trait Farm:
     + rewards::RewardsModule
     + config::ConfigModule
     + token_send::TokenSendModule
-    + token_merge::TokenMergeModule
     + farm_token::FarmTokenModule
+    + token_merge_helper::TokenMergeHelperModule
     + farm_token_merge::FarmTokenMergeModule
     + pausable::PausableModule
     + admin_whitelist::AdminWhitelistModule
     + events::EventsModule
-    + migration_from_v1_2::MigrationModule
     + elrond_wasm_modules::default_issue_callbacks::DefaultIssueCallbacksModule
 {
     #[proxy]
@@ -125,7 +122,7 @@ pub trait Farm:
             attributes: virtual_position_attributes,
         };
         let (new_farm_token, created_with_merge) = self.create_farm_tokens_by_merging(
-            &virtual_position,
+            virtual_position,
             &enter_farm_context.additional_farm_tokens,
         );
 
@@ -248,7 +245,7 @@ pub trait Farm:
             attributes: virtual_position_attributes,
         };
         let (new_farm_token, created_with_merge) = self.create_farm_tokens_by_merging(
-            &virtual_position,
+            virtual_position,
             &claim_rewards_context.additional_payments,
         );
 
@@ -328,7 +325,7 @@ pub trait Farm:
             attributes: virtual_position_attributes,
         };
         let (new_farm_token, created_with_merge) = self.create_farm_tokens_by_merging(
-            &virtual_position,
+            virtual_position,
             &compound_rewards_context.additional_payments,
         );
 
@@ -347,6 +344,24 @@ pub trait Farm:
         );
 
         new_farm_token_payment
+    }
+
+    #[payable("*")]
+    #[endpoint(mergeFarmTokens)]
+    fn merge_farm_tokens(&self) -> EsdtTokenPayment<Self::Api> {
+        let payments = self.call_value().all_esdt_transfers();
+
+        let attrs = self.get_merged_farm_token_attributes(&payments, Option::None);
+        let farm_token_id = self.farm_token().get_token_id();
+        self.burn_farm_tokens_from_payments(&payments);
+
+        let new_tokens =
+            self.mint_farm_tokens(farm_token_id, attrs.current_farm_amount.clone(), &attrs);
+
+        let caller = self.blockchain().get_caller();
+        self.send_payment_non_zero(&caller, &new_tokens);
+
+        new_tokens
     }
 
     fn validate_contract_state(&self, current_state: State, farm_token_id: &TokenIdentifier) {
@@ -379,7 +394,7 @@ pub trait Farm:
 
     fn create_farm_tokens_by_merging(
         &self,
-        virtual_position: &FarmToken<Self::Api>,
+        virtual_position: FarmToken<Self::Api>,
         additional_positions: &ManagedVec<EsdtTokenPayment<Self::Api>>,
     ) -> (FarmToken<Self::Api>, bool) {
         let farm_token_id = virtual_position.payment.token_identifier.clone();
