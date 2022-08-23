@@ -40,6 +40,7 @@ pub trait BaseClaimRewardsModule:
     fn claim_rewards_base<
         AttributesType,
         GenerateAggregattedRewardsFunction,
+        CalculateRewardsFunction,
         VirtualPositionCreatorFunction,
         AttributesMergingFunction,
         TokenMergingFunction,
@@ -47,6 +48,7 @@ pub trait BaseClaimRewardsModule:
         &self,
         payments: PaymentsVec<Self::Api>,
         generate_rewards_fn: GenerateAggregattedRewardsFunction,
+        calculate_rewards_fn: CalculateRewardsFunction,
         virtual_pos_create_fn: VirtualPositionCreatorFunction,
         attributes_merge_fn: AttributesMergingFunction,
         token_merge_fn: TokenMergingFunction,
@@ -56,9 +58,9 @@ pub trait BaseClaimRewardsModule:
             + TopEncode
             + TopDecode
             + NestedEncode
-            + NestedDecode
-            + RewardPerShareGetter<Self::Api>,
+            + NestedDecode,
         GenerateAggregattedRewardsFunction: Fn(&mut StorageCache<Self>),
+        CalculateRewardsFunction: Fn(&BigUint, &AttributesType, &StorageCache<Self>) -> BigUint,
         VirtualPositionCreatorFunction: Fn(
             &PaymentAttributesPair<Self::Api, AttributesType>,
             &StorageCache<Self>,
@@ -86,7 +88,7 @@ pub trait BaseClaimRewardsModule:
 
         let farm_token_amount = &claim_rewards_context.first_farm_token.payment.amount;
         let attributes = &claim_rewards_context.first_farm_token.attributes;
-        let reward = self.default_calculate_reward(farm_token_amount, attributes, &storage_cache);
+        let reward = calculate_rewards_fn(farm_token_amount, attributes, &storage_cache);
         storage_cache.reward_reserve -= &reward;
 
         let virtual_position =
