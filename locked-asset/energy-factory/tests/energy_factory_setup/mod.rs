@@ -1,6 +1,5 @@
 #![allow(dead_code)]
 
-pub mod fees_collector_mock;
 pub mod unbond_sc_mock;
 
 use elrond_wasm::{
@@ -21,7 +20,6 @@ use energy_factory::{
 };
 use simple_lock::locked_token::LockedTokenModule;
 
-use fees_collector_mock::*;
 use unbond_sc_mock::*;
 
 pub const EPOCHS_IN_YEAR: u64 = 360;
@@ -32,7 +30,6 @@ pub static BASE_ASSET_TOKEN_ID: &[u8] = b"MEX-123456";
 pub static LOCKED_TOKEN_ID: &[u8] = b"LOCKED-123456";
 pub static LEGACY_LOCKED_TOKEN_ID: &[u8] = b"LEGACY-123456";
 
-pub const FEES_BURN_PERCENTAGE: u16 = 5_000; // 50%
 pub static LOCK_OPTIONS: &[u64] = &[EPOCHS_IN_YEAR, 2 * EPOCHS_IN_YEAR, 4 * EPOCHS_IN_YEAR]; // 1, 2 or 4 years
 pub static PENALTY_PERCENTAGES: &[u64] = &[4_000, 6_000, 8_000];
 
@@ -45,7 +42,6 @@ where
     pub first_user: Address,
     pub second_user: Address,
     pub sc_wrapper: ContractObjWrapper<energy_factory::ContractObj<DebugApi>, ScBuilder>,
-    pub fees_collector_mock: Address,
     pub unbond_sc_mock: Address,
 }
 
@@ -64,12 +60,6 @@ where
             b_mock.create_sc_account(&rust_zero, Some(&owner), sc_builder, "simple lock energy");
         let token_unstake_wrapper =
             b_mock.create_sc_account(&rust_zero, Some(&owner), UnbondScMock::new, "unstake token");
-        let fees_collector_mock = b_mock.create_sc_account(
-            &rust_zero,
-            Some(&owner),
-            FeesCollectorMock::new,
-            "fees collector mock",
-        );
 
         b_mock
             .execute_tx(&owner, &sc_wrapper, &rust_zero, |sc| {
@@ -83,10 +73,7 @@ where
                 sc.init(
                     managed_token_id!(BASE_ASSET_TOKEN_ID),
                     managed_token_id!(LEGACY_LOCKED_TOKEN_ID),
-                    FEES_BURN_PERCENTAGE,
-                    managed_address!(fees_collector_mock.address_ref()),
                     managed_address!(token_unstake_wrapper.address_ref()),
-                    managed_address!(fees_collector_mock.address_ref()),
                     lock_options,
                 );
 
@@ -148,7 +135,6 @@ where
             first_user,
             second_user,
             sc_wrapper,
-            fees_collector_mock: fees_collector_mock.address_ref().clone(),
             unbond_sc_mock: token_unstake_wrapper.address_ref().clone(),
         }
     }
