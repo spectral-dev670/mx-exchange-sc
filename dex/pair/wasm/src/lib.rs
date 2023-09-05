@@ -54,9 +54,9 @@ multiversx_sc_wasm_adapter::endpoints! {
         getTotalSupply
         getInitialLiquidtyAdder
         getReserve
+        getSafePriceCurrentIndex
         updateAndGetTokensForGivenPositionWithSafePrice
         updateAndGetSafePrice
-        setMaxObservationsPerRecord
         setLockingDeadlineEpoch
         setLockingScAddress
         setUnlockEpoch
