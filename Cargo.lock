@@ -892,7 +892,7 @@ dependencies = [
  "energy-factory",
  "energy-query",
  "farm-staking",
- "farm-with-locked-rewards",
+ "farm-v-13",
  "farm_token",
  "hex",
  "locking_module",
@@ -921,6 +921,23 @@ name = "farm-staking-proxy-meta"
 version = "0.0.0"
 dependencies = [
  "farm-staking-proxy",
+ "multiversx-sc-meta",
+]
+
+[[package]]
+name = "farm-v-13"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc",
+ "multiversx-sc-scenario",
+ "num-bigint",
+]
+
+[[package]]
+name = "farm-v-13-meta"
+version = "0.0.0"
+dependencies = [
+ "farm-v-13",
  "multiversx-sc-meta",
 ]
 
