@@ -913,14 +913,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "farm-staking-proxy-v-13"
+name = "farm-staking-proxy-v13"
 version = "0.0.0"
 dependencies = [
  "common_structs",
  "energy-factory",
  "energy-query",
  "farm-staking",
- "farm-v-13",
+ "farm-v13-locked-rewards",
  "farm_token",
  "hex",
  "locking_module",
@@ -937,15 +937,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "farm-staking-proxy-v-13-meta"
+name = "farm-staking-proxy-v13-meta"
 version = "0.0.0"
 dependencies = [
- "farm-staking-proxy-v-13",
+ "farm-staking-proxy-v13",
  "multiversx-sc-meta",
 ]
 
 [[package]]
-name = "farm-v-13"
+name = "farm-v12"
 version = "0.0.0"
 dependencies = [
  "multiversx-sc",
@@ -954,10 +954,61 @@ dependencies = [
 ]
 
 [[package]]
-name = "farm-v-13-meta"
+name = "farm-v12-meta"
 version = "0.0.0"
 dependencies = [
- "farm-v-13",
+ "farm-v12",
+ "multiversx-sc-meta",
+]
+
+[[package]]
+name = "farm-v13"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc",
+ "multiversx-sc-scenario",
+ "num-bigint",
+]
+
+[[package]]
+name = "farm-v13-custom-rewards"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc",
+ "multiversx-sc-scenario",
+ "num-bigint",
+]
+
+[[package]]
+name = "farm-v13-custom-rewards-meta"
+version = "0.0.0"
+dependencies = [
+ "farm-v13-custom-rewards",
+ "multiversx-sc-meta",
+]
+
+[[package]]
+name = "farm-v13-locked-rewards"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc",
+ "multiversx-sc-scenario",
+ "num-bigint",
+]
+
+[[package]]
+name = "farm-v13-locked-rewards-meta"
+version = "0.0.0"
+dependencies = [
+ "farm-v13-locked-rewards",
+ "multiversx-sc-meta",
+]
+
+[[package]]
+name = "farm-v13-meta"
+version = "0.0.0"
+dependencies = [
+ "farm-v13",
  "multiversx-sc-meta",
 ]
 
@@ -2230,6 +2281,40 @@ version = "0.0.0"
 dependencies = [
  "multiversx-sc-meta",
  "price-discovery",
+]
+
+[[package]]
+name = "price-discovery-v1"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc",
+ "multiversx-sc-scenario",
+ "num-bigint",
+]
+
+[[package]]
+name = "price-discovery-v1-meta"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc-meta",
+ "price-discovery-v1",
+]
+
+[[package]]
+name = "price-discovery-v2"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc",
+ "multiversx-sc-scenario",
+ "num-bigint",
+]
+
+[[package]]
+name = "price-discovery-v2-meta"
+version = "0.0.0"
+dependencies = [
+ "multiversx-sc-meta",
+ "price-discovery-v2",
 ]
 
 [[package]]
