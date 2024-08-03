@@ -20,5 +20,5 @@ path = "../../common/common_structs"
 [dependencies.token_merge_helper]
 path = "../../common/modules/token_merge_helper"
 
-[dependencies.factory]
-path = "../../locked-asset/factory"
+[dependencies.factory-legacy]
+path = "../factory-legacy"
